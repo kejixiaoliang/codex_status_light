@@ -1,61 +1,57 @@
 # 启动与分享说明
 
-## 每次使用都要手动启动 ps1 吗？
+## 每次使用都要启动桥接程序吗？
 
-严格来说，需要有一个电脑端桥接程序一直运行。
+要。
 
-ESP32-S3 烧录后只能控制灯板，它自己不知道 Codex 什么时候开始运行、什么时候等待批准。Codex 状态来自电脑端 hooks，所以完整链路是：
+ESP32-S3 烧录后只能控制灯板，它不能自己知道 Codex 的运行状态。Codex 运行在电脑上，所以需要电脑端桥接程序常驻：
 
 ```text
 Codex hooks -> 本地 HTTP 桥接 -> USB 串口 -> ESP32-S3 -> WS2812B
 ```
 
-因此每次使用状态灯前，需要先启动桥接程序。
-
-## 最简单启动方式
-
-双击项目根目录的：
+最简单的启动方式是双击：
 
 ```text
 start-bridge.bat
 ```
 
-它会自动运行：
+## 新版启动体验
 
-```text
-start-bridge.ps1
+新版桥接程序支持自动发现串口：
+
+1. 枚举当前电脑上的 COM 口。
+2. 逐个发送 `PING`。
+3. 找到返回 `PONG CODEX_STATUS_LIGHT` 的 ESP32-S3。
+4. 自动连接并开始监听 `http://127.0.0.1:8765/`。
+
+默认配置：
+
+```json
+{
+  "portName": "auto",
+  "baudRate": 115200,
+  "listenPrefix": "http://127.0.0.1:8765/",
+  "defaultBrightness": 48
+}
 ```
 
-并读取：
+如果你想跳过扫描，也可以把 `portName` 固定成 `COM3`、`COM5` 之类。
 
-```text
-bridge/config.json
-```
+## 断线重连
 
-如果 `config.json` 不存在，脚本会从 `config.example.json` 自动复制一份。
+桥接程序会在发送状态时检查串口。如果 ESP32-S3 被拔掉、重插，下一次状态请求会：
 
-## 手动命令启动
+1. 发现当前串口写入失败。
+2. 关闭旧串口。
+3. 重新扫描可用 COM 口。
+4. 找到状态灯后重发当前命令。
 
-```powershell
-cd E:\EIEsoftware\arduino\Project\codex_status_light
-powershell -NoProfile -ExecutionPolicy Bypass -File .\start-bridge.ps1
-```
-
-如果想临时指定串口：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\start-bridge.ps1 -PortName COM3
-```
+这意味着通常不需要重启桥接程序。
 
 ## 分享给朋友时，他们需要做什么？
 
-不能只烧录就直接获得 Codex 自动状态灯。朋友至少需要三步：
-
-1. 烧录 ESP32-S3 固件。
-2. 启动电脑端桥接程序。
-3. 在 Codex 桌面端信任项目 hooks。
-
-推荐给朋友的使用流程：
+朋友不能只烧录就直接获得 Codex 自动状态灯。推荐流程：
 
 ```text
 1. 下载或复制 codex_status_light 文件夹
@@ -63,57 +59,52 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start-bridge.ps1 -PortName
 3. 安装 FastLED
 4. 烧录 ESP32-S3
 5. 双击 start-bridge.bat
-6. 按提示确认 bridge/config.json 里的 COM 口
+6. 打开 http://127.0.0.1:8765/status 确认桥接状态
 7. 在 Codex 桌面端打开这个项目文件夹
-8. 在设置或 hooks 管理中信任 hooks
+8. 信任项目 hooks
 9. 开始对话，灯板自动显示 RUNNING / WAITING / DONE
 ```
 
-## 为什么 config.json 不适合分享？
+## config.json 为什么不提交？
 
-每个人电脑上的 ESP32-S3 串口号可能不同，例如：
+`bridge/config.json` 是本机配置，每个人的串口号、亮度习惯可能不同，所以项目用 `.gitignore` 忽略它。
 
-```text
-COM3
-COM5
-COM8
-```
-
-所以 `bridge/config.json` 是本机配置文件，不建议提交或分享。项目里保留的是：
+项目只提交：
 
 ```text
 bridge/config.example.json
 ```
 
-朋友第一次运行 `start-bridge.bat` 时，会自动复制出自己的 `bridge/config.json`。
+第一次运行 `start-bridge.bat` 时，会自动复制出本机的 `bridge/config.json`。
 
-## hooks 配置放在哪里？
+## 项目级 hooks
 
 分享版项目内置：
 
 ```text
-codex_status_light/.codex/hooks.json
+.codex/hooks.json
 ```
 
-这个文件使用相对路径调用：
+它使用相对路径调用：
 
 ```text
 .\hooks\codex-status-hook.ps1
 ```
 
-因此朋友把 `codex_status_light` 放到任意目录，只要 Codex 打开的项目根目录是 `codex_status_light`，hooks 就能找到脚本。
+因此朋友可以把项目放到任意目录，只要 Codex 打开的项目根目录是 `codex_status_light`，hooks 就能找到脚本。
 
 ## 能不能真正做到“烧录后就能用”？
 
-如果意思是“灯板上电后显示默认图案”，可以，ESP32 固件烧录后会上电显示 `DONE`。
+分两种情况：
 
-如果意思是“Codex 对话状态自动同步到灯板”，不行，仍然需要电脑端桥接程序和 Codex hooks。原因是 Codex 运行在电脑上，ESP32-S3 不能自己读取 Codex 桌面端状态。
+- 只想让灯板上电显示默认图案：可以，烧录后就能显示 `DONE`。
+- 想让 Codex 对话状态自动同步到灯板：不可以，还需要电脑端桥接程序和 Codex hooks。
 
-## 后续可以继续优化
+## 后续可做成安装包
 
-可以把启动体验做得更像普通软件：
+以后可以继续优化成：
 
-- 做一个 Windows 托盘程序，开机自启，自动连接串口。
-- 做一个安装脚本，把桥接程序注册到 Windows 启动项。
-- 做一个小配置界面，让朋友选择 COM 口和亮度。
-- 做一个发布包，只保留固件、桥接、启动脚本和说明文档。
+- Windows 托盘程序
+- 开机自启
+- 图形化选择 COM 口和亮度
+- 一键烧录/一键配置 hooks 的安装向导

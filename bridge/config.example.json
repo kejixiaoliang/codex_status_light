@@ -1,5 +1,5 @@
 {
-  "portName": "COM3",
+  "portName": "auto",
   "baudRate": 115200,
   "listenPrefix": "http://127.0.0.1:8765/",
   "defaultBrightness": 48

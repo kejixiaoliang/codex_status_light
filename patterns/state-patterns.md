@@ -49,6 +49,13 @@ STATE WAITING
 ## Maintenance Commands
 
 ```text
+PING
 BRIGHTNESS 48
 CLEAR
+```
+
+`PING` returns:
+
+```text
+PONG CODEX_STATUS_LIGHT
 ```
