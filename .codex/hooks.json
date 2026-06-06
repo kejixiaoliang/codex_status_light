@@ -1,0 +1,80 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State done",
+            "statusMessage": "Codex status light: session ready",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State running",
+            "statusMessage": "Codex status light: running",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State running",
+            "statusMessage": "Codex status light: tool running",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State waiting",
+            "statusMessage": "Codex status light: waiting for approval",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State running",
+            "statusMessage": "Codex status light: continuing",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".\\hooks\\codex-status-hook.ps1\" -State done",
+            "statusMessage": "Codex status light: done",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
